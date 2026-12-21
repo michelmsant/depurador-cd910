@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Depurador - CD 910</title>
 <script src="https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/dist/duckdb-browser.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
     --header-bg:#153D64;
@@ -328,7 +329,6 @@
   .base-files-list .file-line button { background:none; border:none; color:var(--err); cursor:pointer; font-size:11px; }
   .base-files-list .file-err { color:var(--err); font-weight:600; }
 
-  /* Observação por base */
   .base-obs {
     display:none;
     padding:6px 12px 8px 12px;
@@ -518,6 +518,22 @@
 <script type="module">
 import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm';
 
+// ============================================================
+// CONFIGURAÇÃO SUPABASE — SUBSTITUA PELOS SEUS DADOS
+// ============================================================
+const SUPABASE_URL = 'https://qsfljxfhjpomrtznbzur.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzZmxqeGZoanBvbXJ0em5ienVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzODI4MTYsImV4cCI6MjA5OTk1ODgxNn0.zR_N6WJCsc1HzAFjlfqEz6lVUutQLNDyLT8jHIGAPd8';
+const BUCKET = 'bases-depurador';
+
+let supabase = null;
+try {
+  if (typeof Supabase !== 'undefined') {
+    supabase = Supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+} catch (e) {
+  console.warn('Supabase não configurado:', e);
+}
+
 const $ = id => document.getElementById(id);
 const logErr = (m) => {
   const el = $('log');
@@ -533,17 +549,6 @@ const toNum = (col, type = 'DOUBLE') =>
   `TRY_CAST(REPLACE(REPLACE(TRIM(${qi(col)}), '.', ''), ',', '.') AS ${type})`;
 const normKey = (expr) =>
   `NULLIF(TRIM(LTRIM(REGEXP_REPLACE(CAST(${expr} AS VARCHAR), '[^0-9]', '', 'g'), '0')), '')`;
-
-const ASSAI_LOGO_SVG = `
-<svg viewBox="0 0 240 92" xmlns="http://www.w3.org/2000/svg" aria-label="Assaí Atacadista">
-  <path d="M10 78 A55 55 0 0 1 120 78 L106 78 A41 41 0 0 0 24 78 Z" fill="#E30613"/>
-  <path d="M24 78 A41 41 0 0 1 106 78 L90 78 A25 25 0 0 0 40 78 Z" fill="#F39200"/>
-  <path d="M40 78 A25 25 0 0 1 90 78 Z" fill="#FFDD00"/>
-  <text x="132" y="54" font-family="Arial Black, Impact, sans-serif"
-        font-weight="900" font-size="30" fill="#153D64" letter-spacing="0.5">ASSAÍ</text>
-  <text x="132" y="72" font-family="Arial, sans-serif"
-        font-weight="700" font-size="12" fill="#E30613" letter-spacing="2.5">ATACADISTA</text>
-</svg>`;
 
 const ASSAI_LOGO_SVG_WHITE = `
 <svg viewBox="0 0 220 80" xmlns="http://www.w3.org/2000/svg" aria-label="Assaí Atacadista">
@@ -718,7 +723,6 @@ function renderImportUI() {
     row.appendChild(left); row.appendChild(qtyBtn); row.appendChild(st);
     block.appendChild(row);
 
-    // Observação expansível (oculta por padrão)
     const obs = document.createElement('div');
     obs.className = 'base-obs' + (openObs[base] ? ' open' : '');
     obs.innerHTML = BASE_OBS[base] || '';
