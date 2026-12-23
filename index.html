@@ -672,8 +672,8 @@ async function uploadArquivoSupabase(base, file) {
   if (!supabase) throw new Error('Supabase não configurado.');
   const caminho = `${base}/${file.name}`;
   const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(caminho, file, { upsert: false, contentType: 'text/plain' });
+  .from(BUCKET)
+  .upload(caminho, file, { upsert: false, contentType: 'text/plain' });
   if (error) throw new Error(error.message);
   return caminho;
 }
