@@ -54,6 +54,9 @@
   .brand .logo-box img {
     max-height:42px; max-width:165px; object-fit:contain; display:block;
   }
+  .brand .logo-fallback {
+    color:#fff; font-weight:800; font-size:13px; letter-spacing:.5px;
+  }
   h1 { font-size:16px; margin:0; font-weight:700; color:#fff; }
   .header-right { display:flex; align-items:center; gap:12px; }
   .theme-btn {
@@ -87,6 +90,9 @@
   }
   .sidebar-brand .logo-box img {
     max-height:38px; max-width:155px; object-fit:contain; display:block;
+  }
+  .sidebar-brand .logo-fallback {
+    color:#fff; font-weight:800; font-size:13px; letter-spacing:.5px;
   }
   .sidebar-brand button {
     background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25);
@@ -499,14 +505,11 @@
 <script type="module">
 import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm';
 
-// ============================================================
-// CONFIGURAÇÃO SUPABASE
-// ============================================================
 const SUPABASE_URL = 'https://bijfyylaaomaupwlwwuh.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpamZ5eWxhYW9tYXVwd2x3d3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjUzMzIsImV4cCI6MjExMzU0MTMzMn0.G1-6smlIGj-RohUbra613hxnqft99NCenq68dfcRjGg';
 const BUCKET = 'bases-depurador';
 
-// Caminho do logo (URL-encoded por causa do espaço)
+// Logo fixo (URL-encoded por causa do espaço)
 const LOGO_SRC = 'assets/Assai%20branco.png';
 
 let supabase = null;
@@ -537,12 +540,24 @@ const toNum = (col, type = 'DOUBLE') =>
 const normKey = (expr) =>
   `NULLIF(TRIM(LTRIM(REGEXP_REPLACE(CAST(${expr} AS VARCHAR), '[^0-9]', '', 'g'), '0')), '')`;
 
-// Logo fixo, sem opção de alterar pela ferramenta; com fallback
+// Logo fixo sem onerror inline — fallback limpo via JS
 function renderLogo() {
-  const fallback = `<span style="color:#fff;font-weight:700;font-size:12px;">ASSAÍ</span>`;
-  const imgTag = `<img src="${LOGO_SRC}" alt="Assaí" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','${fallback.replace(/'/g,"\\'")}')">`;
-  $('logoHeader').innerHTML = imgTag;
-  $('logoSidebar').innerHTML = imgTag;
+  const boxes = [$('logoHeader'), $('logoSidebar')];
+  boxes.forEach(box => {
+    if (!box) return;
+    box.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = LOGO_SRC;
+    img.alt = 'Assaí';
+    img.onerror = () => {
+      box.innerHTML = '';
+      const span = document.createElement('span');
+      span.className = 'logo-fallback';
+      span.textContent = 'ASSAÍ';
+      box.appendChild(span);
+    };
+    box.appendChild(img);
+  });
 }
 renderLogo();
 
