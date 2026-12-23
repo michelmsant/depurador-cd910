@@ -332,13 +332,6 @@
     cursor:pointer;
   }
   .btn-cloud:disabled { opacity:.4; cursor:not-allowed; }
-  .upload-btn {
-    background:none; border:1px solid var(--accent); color:var(--accent);
-    border-radius:6px; padding:2px 6px; font-size:10px; cursor:pointer; font-weight:600;
-    margin-left:4px;
-  }
-  .upload-btn:hover { background:rgba(2,132,199,.12); }
-  .upload-btn:disabled { opacity:.4; cursor:not-allowed; }
   .err-msg {
     text-align:center; margin-top:4px; font-size:11px; color:var(--err); font-weight:600;
     display:none;
@@ -436,6 +429,7 @@
           <div class="status-dd-menu" id="statusDDMenu">
             <label class="dd-option"><input type="checkbox" class="st-check" value="Divergente" checked> Divergente</label>
             <label class="dd-option"><input type="checkbox" class="st-check" value="Cancelado" checked> Cancelado</label>
+            <label class="dd-option"><input type="checkbox" class="st-check" value="Verificar" checked> Verificar</label>
             <label class="dd-option"><input type="checkbox" class="st-check" value="Ok"> Ok</label>
             <label class="dd-option"><input type="checkbox" class="st-check" value="Em Andamento"> Em Andamento</label>
           </div>
@@ -476,7 +470,6 @@
       <h2>📁 Importar Bases</h2>
       <button class="modal-close" id="btnModalClose" aria-label="Fechar">✕</button>
     </div>
-
     <div class="import-box" id="importCard"></div>
     <div class="start-row">
       <button class="btn-cloud" id="btnLoadCloud" title="Carrega todos os arquivos do Supabase e processa">
@@ -506,9 +499,6 @@
 <script type="module">
 import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm';
 
-// ============================================================
-// CONFIGURAÇÃO SUPABASE
-// ============================================================
 const SUPABASE_URL = 'https://bijfyylaaomaupwlwwuh.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpamZ5eWxhYW9tYXVwd2x3d3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjUzMzIsImV4cCI6MjExMzU0MTMzMn0.G1-6smlIGj-RohUbra613hxnqft99NCenq68dfcRjGg';
 const BUCKET = 'bases-depurador';
@@ -535,16 +525,12 @@ const clearLogErr = () => {
   const el = $('log');
   if (el) { el.textContent = ''; el.classList.remove('show'); }
 };
-
 const qi = (s) => '"' + String(s).replace(/"/g, '""') + '"';
 const toNum = (col, type = 'DOUBLE') =>
   `TRY_CAST(REPLACE(REPLACE(TRIM(${qi(col)}), '.', ''), ',', '.') AS ${type})`;
 const normKey = (expr) =>
   `NULLIF(TRIM(LTRIM(REGEXP_REPLACE(CAST(${expr} AS VARCHAR), '[^0-9]', '', 'g'), '0')), '')`;
 
-// ============================================================
-// LOGO FIXO DA PASTA assets (sem opção de alterar pela ferramenta)
-// ============================================================
 function renderLogo() {
   const src = 'assets/Assai branco.png';
   const html = `<img src="${src}" alt="Assaí">`;
@@ -634,7 +620,6 @@ async function initDB() {
       await conn.query(`SET preserve_insertion_order = false;`);
     } catch {}
 
-    // >>> AUTO-CARREGAR DO SUPABASE ASSIM QUE ABRIR <<<
     await autoLoadFromCloud();
     checkReady();
   } catch (e) {
@@ -643,9 +628,6 @@ async function initDB() {
   }
 }
 
-// ============================================================
-// SUPABASE STORAGE — LISTAR, BAIXAR E ENVIAR
-// ============================================================
 async function listarArquivosSupabase(base) {
   if (!supabase) supabase = initSupabase();
   if (!supabase) return [];
@@ -697,7 +679,6 @@ async function refreshCloudFiles() {
   checkReady();
 }
 
-// Auto-carrega os arquivos do Supabase e executa o pipeline
 async function autoLoadFromCloud() {
   if (!supabase) supabase = initSupabase();
   if (!supabase) return;
@@ -849,7 +830,6 @@ function renderImportUI() {
     block.appendChild(list); card.appendChild(block);
   });
 
-  // Botão de upload para o Supabase abaixo do import-box
   const upRow = document.createElement('div');
   upRow.className = 'start-row';
   const upBtn = document.createElement('button');
@@ -1071,6 +1051,7 @@ async function runPipeline() {
         CASE
           WHEN COALESCE(d.atendido, 0) = 0 AND COALESCE(a.faturado, 0) > 0 THEN 'Cancelado'
           WHEN COALESCE(d.pedido, 0) = 0 AND COALESCE(a.faturado, 0) > 0 THEN 'Cancelado'
+          WHEN COALESCE(a.faturado, 0) < COALESCE(d.atendido, 0) THEN 'Verificar'
           WHEN d.pedido = d.atendido THEN 'Ok'
           WHEN a.faturado = d.atendido THEN 'Ok'
           WHEN a.faturado IS NULL THEN 'Em Andamento'
