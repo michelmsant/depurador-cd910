@@ -428,8 +428,8 @@
           <button type="button" class="status-dd-btn" id="statusDDBtn">Status</button>
           <div class="status-dd-menu" id="statusDDMenu">
             <label class="dd-option"><input type="checkbox" class="st-check" value="Divergente" checked> Divergente</label>
-            <label class="dd-option"><input type="checkbox" class="st-check" value="Cancelado" checked> Cancelado</label>
-            <label class="dd-option"><input type="checkbox" class="st-check" value="Verificar" checked> Verificar</label>
+            <label class="dd-option"><input type="checkbox" class="st-check" value="Cancelado"> Cancelado</label>
+            <label class="dd-option"><input type="checkbox" class="st-check" value="Verificar"> Verificar</label>
             <label class="dd-option"><input type="checkbox" class="st-check" value="Ok"> Ok</label>
             <label class="dd-option"><input type="checkbox" class="st-check" value="Em Andamento"> Em Andamento</label>
           </div>
@@ -499,9 +499,15 @@
 <script type="module">
 import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm';
 
+// ============================================================
+// CONFIGURAÇÃO SUPABASE
+// ============================================================
 const SUPABASE_URL = 'https://bijfyylaaomaupwlwwuh.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpamZ5eWxhYW9tYXVwd2x3d3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjUzMzIsImV4cCI6MjExMzU0MTMzMn0.G1-6smlIGj-RohUbra613hxnqft99NCenq68dfcRjGg';
 const BUCKET = 'bases-depurador';
+
+// Caminho do logo (URL-encoded por causa do espaço)
+const LOGO_SRC = 'assets/Assai%20branco.png';
 
 let supabase = null;
 function initSupabase() {
@@ -531,11 +537,12 @@ const toNum = (col, type = 'DOUBLE') =>
 const normKey = (expr) =>
   `NULLIF(TRIM(LTRIM(REGEXP_REPLACE(CAST(${expr} AS VARCHAR), '[^0-9]', '', 'g'), '0')), '')`;
 
+// Logo fixo, sem opção de alterar pela ferramenta; com fallback
 function renderLogo() {
-  const src = 'assets/Assai branco.png';
-  const html = `<img src="${src}" alt="Assaí">`;
-  $('logoHeader').innerHTML = html;
-  $('logoSidebar').innerHTML = html;
+  const fallback = `<span style="color:#fff;font-weight:700;font-size:12px;">ASSAÍ</span>`;
+  const imgTag = `<img src="${LOGO_SRC}" alt="Assaí" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','${fallback.replace(/'/g,"\\'")}')">`;
+  $('logoHeader').innerHTML = imgTag;
+  $('logoSidebar').innerHTML = imgTag;
 }
 renderLogo();
 
