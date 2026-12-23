@@ -673,7 +673,7 @@ async function uploadArquivoSupabase(base, file) {
   const caminho = `${base}/${file.name}`;
   const { error } = await supabase.storage
     .from(BUCKET)
-    .upload(caminho, file, { upsert: true, contentType: 'text/plain' });
+    .upload(caminho, file, { upsert: false, contentType: 'text/plain' });
   if (error) throw new Error(error.message);
   return caminho;
 }
