@@ -239,7 +239,7 @@
   .modal-card {
     background:var(--card); color:var(--text);
     border:1px solid var(--border); border-radius:12px;
-    width:100%; max-width:480px; max-height:88vh; overflow-y:auto;
+    width:100%; max-width:430px; max-height:88vh; overflow-y:auto;
     box-shadow:0 20px 60px rgba(0,0,0,.45);
     padding:10px 12px 12px;
   }
@@ -331,13 +331,6 @@
   }
   .btn-start:disabled { opacity:.4; cursor:not-allowed; box-shadow:none; }
   .btn-start .arrow { font-size:12px; }
-  .btn-cloud {
-    display:inline-flex; align-items:center; gap:6px;
-    background:var(--card2); color:var(--text); border:1px solid var(--border);
-    padding:7px 14px; border-radius:7px; font-weight:700; font-size:12px;
-    cursor:pointer;
-  }
-  .btn-cloud:disabled { opacity:.4; cursor:not-allowed; }
   .err-msg {
     text-align:center; margin-top:4px; font-size:11px; color:var(--err); font-weight:600;
     display:none;
@@ -478,9 +471,6 @@
     </div>
     <div class="import-box" id="importCard"></div>
     <div class="start-row">
-      <button class="btn-cloud" id="btnLoadCloud" title="Carrega todos os arquivos do Supabase e processa">
-        ☁️ Carregar tudo do Supabase
-      </button>
       <button class="btn-start" id="btnProcess" disabled>
         Start <span class="arrow">▶</span>
       </button>
@@ -508,8 +498,6 @@ import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0
 const SUPABASE_URL = 'https://bijfyylaaomaupwlwwuh.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpamZ5eWxhYW9tYXVwd2x3d3VoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjUzMzIsImV4cCI6MjExMzU0MTMzMn0.G1-6smlIGj-RohUbra613hxnqft99NCenq68dfcRjGg';
 const BUCKET = 'bases-depurador';
-
-// Logo fixo (URL-encoded por causa do espaço)
 const LOGO_SRC = 'assets/logo-assai.png';
 
 let supabase = null;
@@ -540,7 +528,6 @@ const toNum = (col, type = 'DOUBLE') =>
 const normKey = (expr) =>
   `NULLIF(TRIM(LTRIM(REGEXP_REPLACE(CAST(${expr} AS VARCHAR), '[^0-9]', '', 'g'), '0')), '')`;
 
-// Logo fixo sem onerror inline — fallback limpo via JS
 function renderLogo() {
   const boxes = [$('logoHeader'), $('logoSidebar')];
   boxes.forEach(box => {
@@ -733,18 +720,6 @@ async function autoLoadFromCloud() {
   }
 }
 
-async function loadAllFromCloudAndRun() {
-  if (!supabase) supabase = initSupabase();
-  if (!supabase) { alert('Supabase não configurado.'); return; }
-  $('btnLoadCloud').disabled = true;
-  $('btnProcess').disabled = true;
-  clearLogErr();
-  closeImportModal();
-  await autoLoadFromCloud();
-  $('btnLoadCloud').disabled = false;
-  $('btnProcess').disabled = false;
-}
-
 function validateFileForBase(base, f) {
   const nameUp = (f.name || '').toUpperCase();
   if (base === 'depurador') {
@@ -776,7 +751,9 @@ function renderImportUI() {
 
     const left = document.createElement('div'); left.className = 'base-left';
     const btn = document.createElement('button'); btn.className = 'base-btn'; btn.type = 'button';
-    btn.textContent = BASE_LABELS[base]; btn.onclick = () => $('in-' + base).click();
+    btn.textContent = BASE_LABELS[base];
+    btn.title = 'Clique para selecionar os arquivos desta base (envia automaticamente ao Supabase)';
+    btn.onclick = () => $('in-' + base).click();
     const obsBtn = document.createElement('button'); obsBtn.type = 'button'; obsBtn.className = 'obs-toggle';
     obsBtn.textContent = 'Observação';
     obsBtn.title = 'Ver observação desta base';
@@ -851,53 +828,6 @@ function renderImportUI() {
     }
     block.appendChild(list); card.appendChild(block);
   });
-
-  const upRow = document.createElement('div');
-  upRow.className = 'start-row';
-  const upBtn = document.createElement('button');
-  upBtn.className = 'btn-cloud';
-  upBtn.id = 'btnUploadToCloud';
-  upBtn.textContent = '☁️ Enviar arquivos locais para o Supabase';
-  upBtn.title = 'Faz upload dos arquivos anexados localmente para o bucket';
-  upBtn.onclick = uploadAllLocalToCloud;
-  upRow.appendChild(upBtn);
-  card.parentElement.insertBefore(upRow, card.nextSibling);
-}
-
-async function uploadAllLocalToCloud() {
-  if (!supabase) supabase = initSupabase();
-  if (!supabase) { alert('Supabase não configurado.'); return; }
-  const totalLocal = BASE_ORDER.reduce((s, b) => s + files[b].length, 0);
-  if (!totalLocal) { alert('Não há arquivos locais anexados para enviar.'); return; }
-  if (!confirm(`Enviar ${totalLocal} arquivo(s) para o bucket "${BUCKET}" do Supabase?`)) return;
-
-  const btn = $('btnUploadToCloud');
-  if (btn) btn.disabled = true;
-  showLoading('Enviando arquivos para o Supabase…', 'Aguarde…');
-  try {
-    let enviados = 0, erros = 0;
-    for (const base of BASE_ORDER) {
-      for (const f of files[base]) {
-        updateLoading(`Enviando ${BASE_LABELS[base]}…`, f.name);
-        try {
-          await uploadArquivoSupabase(base, f);
-          enviados++;
-        } catch (e) {
-          erros++;
-          logErr(`Erro upload ${base}/${f.name}: ${e.message}`);
-        }
-      }
-    }
-    await refreshCloudFiles();
-    hideLoading();
-    alert(`Upload concluído: ${enviados} enviado(s), ${erros} erro(s).`);
-  } catch (e) {
-    hideLoading();
-    logErr('Erro no upload: ' + (e?.message || e));
-    alert('Erro no upload: ' + e.message);
-  } finally {
-    if (btn) btn.disabled = false;
-  }
 }
 
 function showVerify(base) {
@@ -916,7 +846,13 @@ function checkReady() {
 
 BASE_ORDER.forEach(base => {
   const input = $('in-' + base);
-  input.addEventListener('change', e => { addFiles(base, e.target.files); e.target.value = ''; });
+  input.addEventListener('change', async e => {
+    const fileList = [...e.target.files];
+    e.target.value = '';
+    addFiles(base, fileList);
+    // Envia automaticamente ao Supabase
+    await uploadFilesToCloud(base, fileList);
+  });
 });
 
 function addFiles(base, fileList) {
@@ -927,6 +863,32 @@ function addFiles(base, fileList) {
     fileStatus[base].push(err);
   }
   renderImportUI(); checkReady();
+}
+
+async function uploadFilesToCloud(base, fileList) {
+  if (!supabase) supabase = initSupabase();
+  if (!supabase) return;
+  showLoading(`Enviando ${BASE_LABELS[base]} para o Supabase…`, 'Aguarde…');
+  try {
+    let ok = 0, erro = 0;
+    for (const f of fileList) {
+      updateLoading(`Enviando ${BASE_LABELS[base]}…`, f.name);
+      try {
+        await uploadArquivoSupabase(base, f);
+        ok++;
+      } catch (e) {
+        erro++;
+        logErr(`Erro upload ${base}/${f.name}: ${e.message}`);
+      }
+    }
+    await refreshCloudFiles();
+    hideLoading();
+    if (erro > 0) alert(`Upload ${BASE_LABELS[base]}: ${ok} enviado(s), ${erro} erro(s).`);
+  } catch (e) {
+    hideLoading();
+    logErr('Erro no upload: ' + (e?.message || e));
+    alert('Erro no upload: ' + e.message);
+  }
 }
 
 async function registerFiles(base) {
@@ -1295,7 +1257,6 @@ function applyFilters() {
 $('prevPage').onclick = () => { page--; renderTable(); };
 $('nextPage').onclick = () => { page++; renderTable(); };
 $('btnProcess').onclick = runPipeline;
-$('btnLoadCloud').onclick = loadAllFromCloudAndRun;
 
 $('btnExport').onclick = () => {
   if (!filteredRows.length) return;
