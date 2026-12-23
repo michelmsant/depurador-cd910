@@ -537,12 +537,30 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const BUCKET = 'bases-depurador';
 
 let supabase = null;
-try {
-  if (typeof Supabase !== 'undefined') {
-    supabase = Supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function initSupabase() {
+  try {
+    const lib = window.supabase || window.Supabase;
+    if (!lib) {
+      console.error('SDK do Supabase não carregou. Verifique a tag <script src="...supabase-js@2">');
+      return null;
+    }
+    if (typeof lib.createClient === 'function') {
+      return lib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+    return null;
+  } catch (e) {
+    console.error('Erro ao inicializar Supabase:', e);
+    return null;
   }
-} catch (e) {
-  console.warn('Supabase não configurado:', e);
+}
+
+// Inicializa imediatamente
+supabase = initSupabase();
+if (supabase) {
+  console.log('✅ Supabase conectado:', SUPABASE_URL);
+} else {
+  console.warn('⚠️ Supabase não inicializado. Verifique se o script do CDN carregou.');
 }
 
 const $ = id => document.getElementById(id);
